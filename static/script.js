@@ -6,6 +6,9 @@ const cpuHistory = new Array(HISTORY_LEN).fill(null);
 const ramHistory = new Array(HISTORY_LEN).fill(null);
 
 let cpuChart, ramChart;
+let pollTimer = null;
+let pollInFlight = false;
+let userPaused = false;
 
 // ── Chart setup ─────────────────────────────────────────────────────────────
 
@@ -180,6 +183,8 @@ function setOnline(online) {
 // ── Poll ─────────────────────────────────────────────────────────────────────
 
 async function poll() {
+  if (pollInFlight || userPaused || document.hidden) return;
+  pollInFlight = true;
   try {
     const [sRes, pRes] = await Promise.all([
       fetch('/api/stats'),
@@ -196,7 +201,29 @@ async function poll() {
     setOnline(true);
   } catch {
     setOnline(false);
+  } finally {
+    pollInFlight = false;
+    schedulePoll();
   }
+}
+
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (!userPaused && !document.hidden) {
+    pollTimer = setTimeout(poll, POLL_MS);
+  }
+}
+
+function setPaused(paused) {
+  userPaused = paused;
+  const button = document.getElementById('poll-toggle');
+  const dot = document.getElementById('status-dot');
+  button.textContent = paused ? 'Resume' : 'Pause';
+  button.setAttribute('aria-pressed', String(paused));
+  dot.className = paused ? 'status-dot paused' : 'status-dot';
+  document.getElementById('last-update').textContent = paused ? 'Paused' : 'Resuming...';
+  clearTimeout(pollTimer);
+  if (!paused) poll();
 }
 
 // ── Init ─────────────────────────────────────────────────────────────────────
@@ -205,4 +232,8 @@ cpuChart = makeChart('cpu-chart', '#06b6d4', 'rgba(6,182,212,0.1)',  'CPU %');
 ramChart = makeChart('ram-chart', '#8b5cf6', 'rgba(139,92,246,0.1)', 'RAM %');
 
 poll();
-setInterval(poll, POLL_MS);
+document.getElementById('poll-toggle').addEventListener('click', () => setPaused(!userPaused));
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(pollTimer);
+  if (!document.hidden && !userPaused) poll();
+});

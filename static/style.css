@@ -125,6 +125,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.poll-toggle {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.poll-toggle:hover { border-color: var(--accent); color: var(--text); }
+.poll-toggle[aria-pressed="true"] { color: var(--yellow); border-color: var(--yellow); }
+.status-dot.paused { background: var(--yellow); }
+
 /* ── Alert Banner ── */
 .alert-banner {
   background: rgba(249,115,22,0.1);

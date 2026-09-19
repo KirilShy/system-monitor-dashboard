@@ -96,6 +96,8 @@ docker compose up --build
 
 ### `GET /api/processes`
 
+Accepts an optional `limit` query parameter from `1` to `50` (default: `12`).
+
 ```json
 {
   "processes": [
